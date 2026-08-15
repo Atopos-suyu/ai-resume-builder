@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, FileSearch, Lock, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, FileSearch, FolderGit2, Lock, Mail, Share2, Sparkles, Wand2 } from "lucide-react";
 import { ROLE_PRESETS } from "@/lib/samples";
 import { t } from "@/lib/i18n";
 import { useEditorStore } from "@/lib/store";
@@ -43,6 +43,9 @@ export function LandingPage() {
           </button>
           <Link href="/parser" className="hidden text-slate-300 sm:inline">
             {c.parser}
+          </Link>
+          <Link href="/share" className="hidden text-slate-300 sm:inline">
+            {c.openShare}
           </Link>
           <Link href="/editor" className="rounded-full bg-white px-4 py-2 text-sm font-medium text-ink-950">
             {c.openEditor}
@@ -99,6 +102,24 @@ export function LandingPage() {
                 <p className="mt-2 text-sm text-slate-400">{preset.blurb}</p>
                 <p className="mt-4 text-sm text-accent group-hover:underline">{c.openEditor} →</p>
               </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-16">
+          <h2 className="text-2xl font-semibold">{c.extrasTitle}</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: FolderGit2, title: c.drafts, desc: c.draftsDesc },
+              { icon: ClipboardCheck, title: c.checklist, desc: c.checklistDesc },
+              { icon: Mail, title: c.applyKit, desc: c.applyKitDesc },
+              { icon: Share2, title: c.shareReview, desc: c.shareReviewDesc },
+            ].map((feature) => (
+              <article key={feature.title} className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <feature.icon className="mb-4 h-5 w-5 text-accent" />
+                <h3 className="text-base font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-400">{feature.desc}</p>
+              </article>
             ))}
           </div>
         </section>

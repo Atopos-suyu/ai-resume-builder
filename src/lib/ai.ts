@@ -1,5 +1,12 @@
 import { flattenResumeText, scoreResumeAgainstJob } from "./ats";
+import { localCoverLetter, localEmailDraft, localInterviewBrief } from "./kit";
 import type { AiAction, Locale, Resume } from "./types";
+
+export type LocalAiContext = {
+  jobDescription?: string;
+  targetCompany?: string;
+  targetRole?: string;
+};
 
 const ZH_VERBS = ["负责", "参与", "完成", "进行", "做了", "帮忙", "学习"];
 const EN_VERBS: Record<string, string> = {
@@ -114,7 +121,14 @@ export function localTailorAdvice(resume: Resume, jobDescription: string, locale
   ].join("");
 }
 
-export async function runLocalAi(action: AiAction, resume: Resume, locale: Locale, jobDescription = "") {
+export async function runLocalAi(
+  action: AiAction,
+  resume: Resume,
+  locale: Locale,
+  context: string | LocalAiContext = "",
+) {
+  const ctx: LocalAiContext = typeof context === "string" ? { jobDescription: context } : context;
+  const jobDescription = ctx.jobDescription ?? "";
   switch (action) {
     case "summary":
       return { text: localSummary(resume, locale), resume };
@@ -124,6 +138,15 @@ export async function runLocalAi(action: AiAction, resume: Resume, locale: Local
       return { text: localSuggestBullets(resume, locale).join("\n"), resume };
     case "tailor":
       return { text: localTailorAdvice(resume, jobDescription, locale), resume };
+    case "cover":
+      return {
+        text: localCoverLetter(resume, locale, ctx.targetCompany, ctx.targetRole, jobDescription),
+        resume,
+      };
+    case "email":
+      return { text: localEmailDraft(resume, locale, ctx.targetCompany, ctx.targetRole), resume };
+    case "interview":
+      return { text: localInterviewBrief(resume, locale), resume };
     default:
       return { text: "", resume };
   }

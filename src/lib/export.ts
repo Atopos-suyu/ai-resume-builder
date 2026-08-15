@@ -84,7 +84,14 @@ export function printResumePdf() {
   window.print();
 }
 
-export function fileStem(resume: Resume): string {
-  const name = resume.basics.name.trim() || "resume";
-  return name.replace(/\s+/g, "-").replace(/[^\w\u4e00-\u9fff-]/g, "");
+export function fileStem(resume: Resume, extras: { company?: string; role?: string } = {}): string {
+  const parts = [resume.basics.name.trim() || "resume", extras.company, extras.role].filter(Boolean);
+  return parts
+    .join("-")
+    .replace(/\s+/g, "-")
+    .replace(/[^\w\u4e00-\u9fff-]/g, "");
+}
+
+export async function copyText(value: string) {
+  await navigator.clipboard.writeText(value);
 }

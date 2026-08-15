@@ -1,35 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
-import { Download, FileJson, FileText, Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { Clipboard, Download, FileJson, FileText, Link2, Upload } from "lucide-react";
 import { ROLE_PRESETS } from "@/lib/samples";
-import { downloadTextFile, fileStem, printResumePdf, resumeToMarkdown } from "@/lib/export";
+import { copyText, downloadTextFile, fileStem, printResumePdf, resumeToMarkdown } from "@/lib/export";
+import { resumeToPlainText } from "@/lib/kit";
 import { t } from "@/lib/i18n";
 import { parseResumeJson } from "@/lib/schema";
+import { buildShareUrl } from "@/lib/share";
 import { useEditorStore } from "@/lib/store";
 import { THEME_PRESETS, type TemplateId } from "@/lib/types";
-import { AiPanel } from "./AiPanel";
-import { AtsPanel } from "./AtsPanel";
+import { DraftLibrary } from "./DraftLibrary";
 import { PreviewPane } from "./PreviewPane";
 import { ResumeForm } from "./ResumeForm";
+import { RightDock } from "./RightDock";
 
 export function EditorShell() {
   const resume = useEditorStore((state) => state.resume);
   const settings = useEditorStore((state) => state.settings);
+  const jobDescription = useEditorStore((state) => state.jobDescription);
+  const targetCompany = useEditorStore((state) => state.targetCompany);
+  const targetRole = useEditorStore((state) => state.targetRole);
+  const coverLetter = useEditorStore((state) => state.coverLetter);
   const setSettings = useEditorStore((state) => state.setSettings);
   const setResume = useEditorStore((state) => state.setResume);
   const setLocale = useEditorStore((state) => state.setLocale);
   const reset = useEditorStore((state) => state.reset);
   const loadSample = useEditorStore((state) => state.loadSample);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState("");
   const c = t(settings.language);
+  const stem = fileStem(resume, { company: targetCompany, role: targetRole });
 
   const templates: { id: TemplateId; label: string }[] = [
     { id: "classic", label: c.classic },
     { id: "modern", label: c.modern },
     { id: "elegant", label: c.elegant },
   ];
+
+  async function markCopied(id: string, value: string) {
+    await copyText(value);
+    setCopied(id);
+    window.setTimeout(() => setCopied(""), 1600);
+  }
 
   return (
     <div className="editor-shell min-h-screen bg-[#eef1f6] text-slate-900">
@@ -45,6 +59,7 @@ export function EditorShell() {
                 {c.editor}
               </Link>
               <Link href="/parser">{c.parser}</Link>
+              <Link href="/share">{c.openShare}</Link>
             </nav>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -63,7 +78,7 @@ export function EditorShell() {
             <button
               type="button"
               className="toolbar-btn"
-              onClick={() => downloadTextFile(`${fileStem(resume)}.json`, JSON.stringify(resume, null, 2), "application/json")}
+              onClick={() => downloadTextFile(`${stem}.json`, JSON.stringify(resume, null, 2), "application/json")}
             >
               <FileJson className="h-3.5 w-3.5" />
               {c.downloadJson}
@@ -71,10 +86,34 @@ export function EditorShell() {
             <button
               type="button"
               className="toolbar-btn"
-              onClick={() => downloadTextFile(`${fileStem(resume)}.md`, resumeToMarkdown(resume), "text/markdown")}
+              onClick={() => downloadTextFile(`${stem}.md`, resumeToMarkdown(resume), "text/markdown")}
             >
               <FileText className="h-3.5 w-3.5" />
               {c.downloadMd}
+            </button>
+            <button type="button" className="toolbar-btn" onClick={() => markCopied("plain", resumeToPlainText(resume))}>
+              <Clipboard className="h-3.5 w-3.5" />
+              {copied === "plain" ? c.copied : c.copyPlain}
+            </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              onClick={() =>
+                markCopied(
+                  "share",
+                  buildShareUrl(window.location.origin, {
+                    resume,
+                    settings,
+                    jobDescription,
+                    targetCompany,
+                    targetRole,
+                    coverLetter,
+                  }),
+                )
+              }
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              {copied === "share" ? c.copied : c.copyShare}
             </button>
             <button type="button" className="toolbar-btn" onClick={() => fileRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" />
@@ -100,8 +139,9 @@ export function EditorShell() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-4 xl:grid-cols-[360px_minmax(0,1fr)_320px]">
+      <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-4 xl:grid-cols-[360px_minmax(0,1fr)_340px]">
         <aside className="space-y-4">
+          <DraftLibrary />
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">{c.template}</p>
@@ -141,6 +181,18 @@ export function EditorShell() {
                 />
               ))}
             </div>
+            <label className="mt-4 block text-xs text-slate-500">
+              {c.fontSize} {settings.fontSize.toFixed(1)}
+              <input
+                type="range"
+                min={9}
+                max={12}
+                step={0.5}
+                value={settings.fontSize}
+                onChange={(e) => setSettings({ fontSize: Number(e.target.value) })}
+                className="mt-1 w-full"
+              />
+            </label>
             <div className="mt-4 flex flex-wrap gap-2">
               {ROLE_PRESETS.map((preset) => (
                 <button
@@ -164,13 +216,10 @@ export function EditorShell() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <AtsPanel />
-          </section>
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <AiPanel />
-          </section>
-          <p className="px-1 text-[11px] leading-relaxed text-slate-500">{c.printHint}</p>
+          <RightDock />
+          <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+            {c.printHint} {c.shareLinkHint}
+          </p>
         </aside>
       </div>
     </div>

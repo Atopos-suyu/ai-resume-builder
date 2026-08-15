@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { requestAi } from "@/lib/client-ai";
 import { t } from "@/lib/i18n";
 import { useEditorStore } from "@/lib/store";
 import type { AiAction } from "@/lib/types";
@@ -12,6 +13,8 @@ export function AiPanel() {
   const setResume = useEditorStore((state) => state.setResume);
   const jobDescription = useEditorStore((state) => state.jobDescription);
   const setJobDescription = useEditorStore((state) => state.setJobDescription);
+  const targetCompany = useEditorStore((state) => state.targetCompany);
+  const targetRole = useEditorStore((state) => state.targetRole);
   const ai = useEditorStore((state) => state.ai);
   const setAi = useEditorStore((state) => state.setAi);
   const language = useEditorStore((state) => state.settings.language);
@@ -23,21 +26,15 @@ export function AiPanel() {
     setBusy(action);
     setMessage("");
     try {
-      const response = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          resume,
-          jobDescription,
-          locale: language,
-          provider: ai,
-        }),
+      const data = await requestAi({
+        action,
+        resume,
+        jobDescription,
+        targetCompany,
+        targetRole,
+        locale: language,
+        provider: ai,
       });
-      const data = (await response.json()) as { text?: string; resume?: typeof resume; error?: string };
-      if (!response.ok) {
-        throw new Error(data.error || "AI request failed");
-      }
       if (data.resume) setResume(data.resume);
       setMessage(data.text || "");
     } catch (error) {

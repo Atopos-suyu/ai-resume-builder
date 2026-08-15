@@ -90,7 +90,43 @@ export type AiProviderSettings = {
   model: string;
 };
 
-export type AiAction = "summary" | "polish" | "tailor" | "bullets";
+export type AiAction = "summary" | "polish" | "tailor" | "bullets" | "cover" | "email" | "interview";
+
+export const AI_ACTIONS: AiAction[] = [
+  "summary",
+  "polish",
+  "tailor",
+  "bullets",
+  "cover",
+  "email",
+  "interview",
+];
+
+export type ResumeDraft = {
+  id: string;
+  name: string;
+  resume: Resume;
+  jobDescription: string;
+  targetCompany: string;
+  targetRole: string;
+  coverLetter: string;
+  emailDraft: string;
+  interviewBrief: string;
+  updatedAt: string;
+};
+
+export type QualityCheck = {
+  id: string;
+  ok: boolean;
+  label: string;
+};
+
+export type QualityReport = {
+  passed: number;
+  total: number;
+  score: number;
+  checks: QualityCheck[];
+};
 
 export type AtsResult = {
   score: number;

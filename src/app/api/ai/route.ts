@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { runLocalAi } from "@/lib/ai";
 import { resumeSchema } from "@/lib/schema";
-import type { AiAction, Locale, Resume } from "@/lib/types";
+import { AI_ACTIONS, type AiAction, type Locale, type Resume } from "@/lib/types";
 
 type Payload = {
   action: AiAction;
   resume: Resume;
   jobDescription?: string;
+  targetCompany?: string;
+  targetRole?: string;
   locale?: Locale;
   provider?: {
     apiKey?: string;
@@ -20,18 +22,27 @@ Rewrite only from facts in the provided resume. Never invent employers, titles, 
 Keep bullets scannable, quantified when the source already has numbers, and ATS-friendly.
 Return compact JSON only.`;
 
-function actionPrompt(action: AiAction, locale: Locale, jobDescription: string) {
-  const lang = locale === "en" ? "English" : "简体中文";
-  if (action === "summary") {
-    return `Write a 3-4 sentence professional summary in ${lang}. JSON: {"text":"...","summary":"..."}`;
+function actionPrompt(payload: Payload) {
+  const lang = payload.locale === "en" ? "English" : "简体中文";
+  const company = payload.targetCompany || "";
+  const role = payload.targetRole || "";
+  const jd = payload.jobDescription || "(none)";
+  switch (payload.action) {
+    case "summary":
+      return `Write a 3-4 sentence professional summary in ${lang}. JSON: {"text":"...","summary":"..."}`;
+    case "polish":
+      return `Polish the summary and all work/project highlights in ${lang}. Keep meaning. JSON: {"text":"short note","resume": <full resume object with same ids>}`;
+    case "bullets":
+      return `Suggest 3 new bullets grounded in existing skills/projects, in ${lang}. JSON: {"text":"line1\\nline2\\nline3"}`;
+    case "cover":
+      return `Write a one-page cover letter in ${lang} for ${company || "the company"} / ${role || "the role"}. JD:\n${jd}\nJSON: {"text":"..."}`;
+    case "email":
+      return `Write a short application email in ${lang} including a Subject line for ${company} / ${role}. JSON: {"text":"..."}`;
+    case "interview":
+      return `Write a 90-second interview brief in ${lang} using only existing bullets. JSON: {"text":"..."}`;
+    default:
+      return `Given this job description:\n${jd}\nExplain how to tailor the resume in ${lang} without fabricating. JSON: {"text":"..."}`;
   }
-  if (action === "polish") {
-    return `Polish the summary and all work/project highlights in ${lang}. Keep meaning. JSON: {"text":"short note","resume": <full resume object with same ids>}`;
-  }
-  if (action === "bullets") {
-    return `Suggest 3 new bullets grounded in existing skills/projects, in ${lang}. JSON: {"text":"line1\\nline2\\nline3"}`;
-  }
-  return `Given this job description:\n${jobDescription || "(none)"}\nExplain how to tailor the resume in ${lang} without fabricating. JSON: {"text":"..."}`;
 }
 
 async function callModel(payload: Payload) {
@@ -54,7 +65,7 @@ async function callModel(payload: Payload) {
         { role: "system", content: SYSTEM },
         {
           role: "user",
-          content: `${actionPrompt(payload.action, payload.locale || "zh", payload.jobDescription || "")}\n\nRESUME JSON:\n${JSON.stringify(payload.resume)}`,
+          content: `${actionPrompt(payload)}\n\nRESUME JSON:\n${JSON.stringify(payload.resume)}`,
         },
       ],
     }),
@@ -77,8 +88,13 @@ export async function POST(request: Request) {
     const resume = resumeSchema.parse(payload.resume) as Resume;
     const locale = payload.locale === "en" ? "en" : "zh";
     const action = payload.action;
+    const context = {
+      jobDescription: payload.jobDescription,
+      targetCompany: payload.targetCompany,
+      targetRole: payload.targetRole,
+    };
 
-    if (!["summary", "polish", "tailor", "bullets"].includes(action)) {
+    if (!AI_ACTIONS.includes(action)) {
       return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
 
@@ -93,7 +109,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ text, resume: nextResume, source: "model" });
       }
     } catch (error) {
-      const fallback = await runLocalAi(action, resume, locale, payload.jobDescription);
+      const fallback = await runLocalAi(action, resume, locale, context);
       return NextResponse.json({
         ...fallback,
         source: "local",
@@ -101,7 +117,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const local = await runLocalAi(action, resume, locale, payload.jobDescription);
+    const local = await runLocalAi(action, resume, locale, context);
     return NextResponse.json({ ...local, source: "local" });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Bad request" }, { status: 400 });
