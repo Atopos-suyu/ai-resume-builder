@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply antialiased;
+}
+
+.toolbar-btn {
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-slate-900;
+}
+
+.resume-paper {
+  width: 794px;
+  min-height: 1123px;
+  background: #fff;
+  color: #111827;
+}
+
+.resume-sheet {
+  padding: 48px 52px 56px;
+  line-height: 1.45;
+  color: #1f2937;
+}
+
+.resume-sheet h1 {
+  font-size: 1.85em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.resume-headline {
+  margin-top: 4px;
+  font-size: 0.95em;
+  color: #4b5563;
+}
+
+.resume-contact {
+  margin-top: 8px;
+  font-size: 0.78em;
+  color: #4b5563;
+}
+
+.resume-section {
+  margin-top: 16px;
+}
+
+.resume-h-rule {
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 3px;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resume-h-bar {
+  margin-bottom: 8px;
+  padding: 3px 8px;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resume-h-plain {
+  margin-bottom: 8px;
+  text-align: center;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.resume-summary {
+  font-size: 0.92em;
+}
+
+.resume-block + .resume-block {
+  margin-top: 10px;
+}
+
+.resume-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92em;
+}
+
+.resume-sub {
+  margin-top: 2px;
+  font-size: 0.8em;
+  color: #6b7280;
+}
+
+.resume-bullets {
+  margin-top: 4px;
+  padding-left: 1.1em;
+}
+
+.resume-bullets li {
+  margin-top: 2px;
+  font-size: 0.88em;
+}
+
+.resume-skill-line {
+  font-size: 0.88em;
+}
+
+.resume-classic,
+.resume-modern {
+  font-family: var(--font-plus-jakarta), var(--font-noto), sans-serif;
+}
+
+.resume-elegant {
+  font-family: var(--font-source-serif), var(--font-noto), serif;
+}
+
+.resume-modern-header {
+  margin-bottom: 8px;
+  border-left: 4px solid;
+  padding-left: 12px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #resume-paper,
+  #resume-paper * {
+    visibility: visible;
+  }
+
+  #resume-paper {
+    position: absolute;
+    inset: 0;
+    width: 210mm !important;
+    min-height: 297mm;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .editor-shell header,
+  .editor-shell aside,
+  .preview-scroll {
+    display: none !important;
+  }
+}
